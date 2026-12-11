@@ -2,7 +2,10 @@ import { useState } from "react";
 import { Pill, En, Meter } from "@/components/common";
 import { Assessment } from "./Assessment";
 import { Report } from "./Report";
+import { AptitudeTest } from "./AptitudeTest";
+import { AptitudeResult } from "./AptitudeResult";
 import { scoreAssessment, type Answers, type AssessmentResult } from "@/lib/scoring";
+import { scoreAptitude, type AptitudeAnswers, type AptitudeResult as AptResult } from "@/data/aptitudeQuestions";
 import { QUESTIONS } from "@/data/questions";
 import { AXES } from "@/data/mock";
 import { StudentReport } from "@/pages/reports/ReportView";
@@ -10,10 +13,10 @@ import { useSlis } from "@/store";
 import { cn } from "@/lib/utils";
 import {
   Gauge, Play, ClipboardCheck, Target, Sparkles, Clock, Award,
-  CheckCircle2, Hourglass, Trophy,
+  CheckCircle2, Hourglass, Trophy, BookOpen, Calculator,
 } from "lucide-react";
 
-type View = "home" | "test" | "report";
+type View = "home" | "test" | "report" | "aptitude-test" | "aptitude-result";
 
 export function StudentApp() {
   const { mode, missions, me, meAssessed, applyToMission, completeAssessment, requestRetake, studentMissionsFor, isMeIn, isMeAssigned, toast, schoolInfo } = useSlis();
@@ -21,6 +24,8 @@ export function StudentApp() {
   const [result, setResult] = useState<AssessmentResult | null>(null);
   const [pendingApply, setPendingApply] = useState<string | null>(null);
   const [showReport, setShowReport] = useState(false);
+  const [aptAnswers, setAptAnswers] = useState<AptitudeAnswers>({});
+  const [aptResult, setAptResult] = useState<AptResult | null>(null);
   const today = new Date().toISOString().slice(0, 10);
 
   const openMissions = missions.filter((m) => ["open", "screening"].includes(m.status));
@@ -48,6 +53,24 @@ export function StudentApp() {
   if (view === "report" && result)
     return <div className="min-h-screen bg-background p-4 md:p-8">
       <Report result={result} onRestart={() => setView("home")} />
+    </div>;
+
+  if (view === "aptitude-test")
+    return <div className="min-h-screen bg-background soft-grid p-4 md:p-8">
+      <AptitudeTest
+        onFinish={(a) => { const r = scoreAptitude(a); setAptAnswers(a); setAptResult(r); setView("aptitude-result"); }}
+        onExit={() => setView("home")}
+      />
+    </div>;
+
+  if (view === "aptitude-result" && aptResult)
+    return <div className="min-h-screen bg-background p-4 md:p-8">
+      <AptitudeResult
+        result={aptResult}
+        answers={aptAnswers}
+        onRetry={() => { setAptAnswers({}); setAptResult(null); setView("aptitude-test"); }}
+        onHome={() => setView("home")}
+      />
     </div>;
 
   return (
@@ -211,6 +234,45 @@ export function StudentApp() {
               ? "مدرستك تعمل بالوضع (ب): تؤدّي المقياس مرة واحدة ويُرشّحك النظام تلقائيًا."
               : "مدرستك تعمل بالوضع (أ): تتقدّم للمهمة ثم تؤدّي مقياسها. إن لم تكن أكملت المقياس سيبدأ تلقائيًا."}
           </p>
+        </div>
+
+        {/* اختبار القدرات */}
+        <div className="overflow-hidden rounded-2xl border bg-gradient-to-tl from-[hsl(191_72%_18%)] to-[hsl(191_72%_30%)] p-6 text-white">
+          <div className="flex items-center gap-2 text-sm text-white/80">
+            <Trophy className="h-4 w-4" /> اختبار تجريبي
+          </div>
+          <h2 className="mt-2 font-display text-2xl font-extrabold">اختبار القدرات العامة</h2>
+          <p className="mt-1 max-w-lg text-sm text-white/85">
+            <En>30</En> سؤالاً تجريبياً على غرار اختبار قياس — قسم لفظي وقسم كمي. اقيس استعدادك قبل الاختبار الرسمي.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-3 text-xs text-white/70">
+            <span className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1">
+              <BookOpen className="h-3.5 w-3.5" /> القسم اللفظي — <En>15</En> سؤال
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1">
+              <Calculator className="h-3.5 w-3.5" /> القسم الكمي — <En>15</En> سؤال
+            </span>
+          </div>
+          {aptResult ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 h-12 font-bold text-white">
+                <CheckCircle2 className="h-5 w-5" /> النتيجة: <En>{aptResult.totalScore}</En> / 100 — {aptResult.band}
+              </span>
+              <button onClick={() => setView("aptitude-result")}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 h-12 font-bold text-brand shadow-sm hover:bg-white/90">
+                عرض النتيجة
+              </button>
+              <button onClick={() => { setAptAnswers({}); setAptResult(null); setView("aptitude-test"); }}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/20 px-5 h-12 font-semibold text-white hover:bg-white/30">
+                إعادة الاختبار
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => setView("aptitude-test")}
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-6 h-12 font-bold text-brand shadow-sm hover:bg-white/90">
+              <Play className="h-5 w-5" /> ابدأ اختبار القدرات
+            </button>
+          )}
         </div>
 
         {/* بطاقات معلومات */}
