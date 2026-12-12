@@ -15,6 +15,7 @@ import { Reports } from "@/pages/Reports";
 import { Settings as SettingsPage } from "@/pages/Settings";
 import { Profile } from "@/pages/Profile";
 import { PublicAssessment } from "@/pages/PublicAssessment";
+import { PublicAptitude } from "@/pages/PublicAptitude";
 import { CentralApp } from "@/pages/central/CentralApp";
 import { Login } from "@/pages/Login";
 import { SlisProvider, type StoreSeed } from "@/store";
@@ -263,6 +264,7 @@ export default function App() {
   const params = new URLSearchParams(window.location.search);
   const assessCode = params.get("assess");
   if (assessCode) return <PublicAssessment code={assessCode} />;
+  if (params.has("aptitude")) return <PublicAptitude />;
 
   return (
     <AuthProvider>
