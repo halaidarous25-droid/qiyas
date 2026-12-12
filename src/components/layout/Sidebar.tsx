@@ -3,18 +3,19 @@ import { En } from "@/components/common";
 import { useSlis } from "@/store";
 import {
   LayoutDashboard, Target, Users, BarChart3, Wallet,
-  ShieldCheck, Settings, Gauge, Sparkles, Building2, Bell, X,
+  ShieldCheck, Settings, Gauge, Sparkles, Building2, Bell, X, Compass,
 } from "lucide-react";
 
 export type PageKey =
-  | "dashboard" | "updates" | "missions" | "students" | "school" | "questions" | "reports"
+  | "dashboard" | "updates" | "missions" | "students" | "specialty" | "school" | "questions" | "reports"
   | "quota" | "governance" | "settings" | "profile";
 
 const NAV: { key: PageKey; label: string; icon: any; soon?: boolean }[] = [
   { key: "dashboard", label: "لوحة المدرسة", icon: LayoutDashboard },
   { key: "updates", label: "آخر المستجدات", icon: Bell },
   { key: "missions", label: "المهام القيادية", icon: Target },
-  { key: "students", label: "الطلاب والملفات", icon: Users },
+  { key: "students", label: "الملفات القيادية", icon: Users },
+  { key: "specialty", label: "اختبار التخصص", icon: Compass },
   { key: "school", label: "إدارة المدرسة", icon: Building2 },
   { key: "reports", label: "التقارير والتحليل", icon: BarChart3 },
   { key: "quota", label: "حصص الاختبارات", icon: Wallet },
@@ -26,7 +27,7 @@ const NAV: { key: PageKey; label: string; icon: any; soon?: boolean }[] = [
 function SidebarBody({ page, onNavigate, notifCount = 0, mode, hybrid, onItem }:
   { page: PageKey; onNavigate: (p: PageKey) => void; notifCount?: number; mode: string; hybrid?: boolean; onItem?: () => void }) {
   const { can } = useSlis();
-  const nav = NAV.filter((item) => item.key === "updates" || can(item.key as any));
+  const nav = NAV.filter((item) => item.key === "updates" || can((item.key === "specialty" ? "students" : item.key) as any));
   return (
     <>
       <div className="flex items-center gap-3 px-5 h-16 border-b shrink-0">

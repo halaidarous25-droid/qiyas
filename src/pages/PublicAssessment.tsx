@@ -119,9 +119,10 @@ export function PublicAssessment({ code }: { code: string }) {
 
   // إنهاء اختبار التخصص — نتيجة مستقلة تمامًا عن محاور القيادة
   const [specResult, setSpecResult] = useState<SpecResult | null>(null);
+  const [specAns, setSpecAns] = useState<SpecialtyAnswers | undefined>();
   const finishSpecialty = async (a: SpecialtyAnswers) => {
     const sr = scoreSpecialty(a);
-    setSpecResult(sr);
+    setSpecResult(sr); setSpecAns(a);
     const r: any = {
       kind: "specialty", specialty: sr,
       axes: { org: 0, lead: 0, comm: 0, firm: 0, init: 0 },
@@ -315,7 +316,7 @@ export function PublicAssessment({ code }: { code: string }) {
           {err ? "أُكمل الاختبار لكن تعذّر إرسال النتيجة — أبلغ معلمك." : "أُرسلت نتيجة اختبار التخصص إلى مدرستك بنجاح."}
         </p>
       </div>
-      <SpecialtyResult result={specResult} studentName={name} />
+      <SpecialtyResult result={specResult} studentName={name} answers={specAns} />
     </div>
   );
 

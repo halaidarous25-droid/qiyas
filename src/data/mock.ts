@@ -62,6 +62,15 @@ export interface Candidate {
   rolePrefs?: { role_title: string; prior_assigned: boolean }[]; // المسمّيات التي رغبها الطالب + هل سبق تكليفه
   experience?: number;    // 0..3 مؤشر الخبرة القيادية (السؤال ٣٦)
   answers?: Record<string, number | boolean>; // إجابات المحاولة الأفضل (معرّف السؤال ← الاختيار) لتقرير تفصيل الأجوبة
+  // اختبار التخصص — منفصل تمامًا عن نتائج القيادة (الأحدث أولًا)
+  specialty?: SpecialtyRecord[];
+}
+
+export interface SpecialtyRecord {
+  id: string;
+  date: string;
+  answers: import("@/data/specialtyTest").SpecialtyAnswers | null;
+  result: import("@/data/specialtyTest").SpecialtyResult | null;
 }
 
 export interface Mission {

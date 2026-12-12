@@ -222,9 +222,9 @@ export function Students({ initialStudentId, onConsumed }:
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-extrabold">الطلاب والملفات</h1>
+        <h1 className="font-display text-2xl font-extrabold">الملفات القيادية</h1>
         <p className="text-sm text-muted-foreground">
-          الملفات القيادية الناتجة عن المقياس — كل ملف يربط الطالب بالمهام الأنسب له.
+          نتائج مقياس القيادة فقط — كل ملف يربط الطالب بالمهام الأنسب له. نتائج اختبار التخصص في صفحة «اختبار التخصص» المستقلة.
         </p>
       </div>
 

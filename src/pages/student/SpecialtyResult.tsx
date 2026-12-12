@@ -1,7 +1,9 @@
-import { PATTERN_META, RIASEC_META, fitBand, type SpecialtyResult as Result, type MajorFit, type Pattern, type Riasec } from "@/data/specialtyTest";
+import { useState } from "react";
+import { specialtyReportUrl } from "@/lib/specialtyLink";
+import { PATTERN_META, RIASEC_META, fitBand, type SpecialtyAnswers, type SpecialtyResult as Result, type MajorFit, type Pattern, type Riasec } from "@/data/specialtyTest";
 import { En } from "@/components/common";
 import { cn } from "@/lib/utils";
-import { Compass, Brain, Heart, GraduationCap, AlertTriangle, CheckCircle2, XCircle, RotateCcw, Home, Printer, Lightbulb, Scale } from "lucide-react";
+import { Compass, Brain, Heart, GraduationCap, AlertTriangle, CheckCircle2, XCircle, RotateCcw, Home, Printer, Lightbulb, Scale, Link2, Check } from "lucide-react";
 
 interface Props {
   result: Result;
@@ -9,6 +11,7 @@ interface Props {
   onRetry?: () => void;
   onHome?: () => void;
   compact?: boolean; // عرض مختصر (بعد الإرسال في الرابط العام)
+  answers?: SpecialtyAnswers; // لإظهار «رابط تقريري» يحتفظ به الطالب
 }
 
 function Bar({ value, color }: { value: number; color: string }) {
@@ -57,13 +60,19 @@ function MajorCard({ f, rank }: { f: MajorFit; rank?: number }) {
   );
 }
 
-export function SpecialtyResult({ result, studentName, onRetry, onHome, compact }: Props) {
+export function SpecialtyResult({ result, studentName, onRetry, onHome, compact, answers }: Props) {
+  const [copied, setCopied] = useState(false);
+  const copyLink = async () => {
+    if (!answers) return;
+    await navigator.clipboard.writeText(specialtyReportUrl(answers));
+    setCopied(true); setTimeout(() => setCopied(false), 1800);
+  };
   const dom = result.dominant.map((p) => PATTERN_META[p]);
   const top3 = result.top.filter((f) => f.opportunity !== "blocked").slice(0, 3);
   const holland = result.hollandCode.split("") as Riasec[];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5" dir="rtl">
+    <div className="mx-auto max-w-3xl space-y-5" dir="rtl" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
       {/* البطاقة الرئيسية */}
       <div className="overflow-hidden rounded-2xl bg-gradient-to-l from-violet-700 to-indigo-600 p-6 text-white">
         <div className="flex items-center gap-2 text-sm text-white/80"><Compass className="h-4 w-4" /> نتيجة اختبار التخصص{studentName ? ` — ${studentName}` : ""}</div>
@@ -174,6 +183,15 @@ export function SpecialtyResult({ result, studentName, onRetry, onHome, compact 
             <li>• تحقّق من الفرص: هل يقبل التخصص شهادتي ومساري؟ هل نسبتي تؤهلني؟ هل حالتي الصحية تسمح؟ هل يتوفر في مدينتي؟</li>
             <li>• النتيجة مؤشر يُستند إليه وليست حكمًا نهائيًا، ولا نجاح حقيقي بلا جهد وتعب. استخر الله ثم استشر أهلك ومرشدك.</li>
           </ul>
+        </div>
+      )}
+
+      {answers && (
+        <div className="rounded-2xl border border-violet-200 bg-violet-50/60 p-4 text-center print:hidden">
+          <p className="text-[13px] text-violet-900">احتفظ برابط تقريرك لتعود إليه وتطبعه متى شئت دون تسجيل دخول.</p>
+          <button onClick={copyLink} className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-xl bg-violet-600 px-5 text-sm font-bold text-white hover:bg-violet-700">
+            {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />} {copied ? "نُسخ الرابط" : "نسخ رابط تقريري"}
+          </button>
         </div>
       )}
 

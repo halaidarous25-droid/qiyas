@@ -17,6 +17,8 @@ import { Profile } from "@/pages/Profile";
 import { PublicAssessment } from "@/pages/PublicAssessment";
 import { PublicAptitude } from "@/pages/PublicAptitude";
 import { PublicSpecialty } from "@/pages/PublicSpecialty";
+import { PublicSpecialtyReport } from "@/pages/PublicSpecialtyReport";
+import { SpecialtyResults } from "@/pages/SpecialtyResults";
 import { CentralApp } from "@/pages/central/CentralApp";
 import { Login } from "@/pages/Login";
 import { SlisProvider, type StoreSeed } from "@/store";
@@ -28,7 +30,7 @@ import { useSlis } from "@/store";
 import { Loader2, LogOut, AlertCircle, KeyRound } from "lucide-react";
 
 const CRUMBS: Record<PageKey, string> = {
-  dashboard: "لوحة المدرسة", updates: "آخر المستجدات", missions: "المهام القيادية", students: "الطلاب",
+  dashboard: "لوحة المدرسة", updates: "آخر المستجدات", missions: "المهام القيادية", students: "الطلاب", specialty: "نتائج اختبار التخصص",
   school: "إدارة المدرسة", questions: "مستودع الأسئلة", reports: "التقارير", quota: "الحصص",
   governance: "الحوكمة", settings: "الإعدادات", profile: "ملفي الشخصي",
 };
@@ -146,6 +148,7 @@ function Shell({ initialRole, locked, onSignOut, userName, avatarUrl }:
               <MissionDetail missionId={missionId} onBack={() => setMissionId(null)} onOpenStudent={openStudent} />
             )}
             {page === "students" && <Students initialStudentId={studentId} onConsumed={() => setStudentId(null)} />}
+            {page === "specialty" && <SpecialtyResults />}
             {page === "school" && <SchoolAdmin />}
             {page === "quota" && <Quota />}
             {page === "governance" && <Governance />}
@@ -267,6 +270,8 @@ export default function App() {
   if (assessCode) return <PublicAssessment code={assessCode} />;
   if (params.has("aptitude")) return <PublicAptitude />;
   if (params.has("specialty")) return <PublicSpecialty />;
+  const sr = params.get("sr");
+  if (sr) return <PublicSpecialtyReport code={sr} />;
 
   return (
     <AuthProvider>

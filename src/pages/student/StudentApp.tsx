@@ -6,7 +6,7 @@ import { AptitudeTest } from "./AptitudeTest";
 import { AptitudeResult } from "./AptitudeResult";
 import { SpecialtyTest } from "./SpecialtyTest";
 import { SpecialtyResult } from "./SpecialtyResult";
-import { scoreSpecialty, PATTERN_META, type SpecialtyResult as SpecResult } from "@/data/specialtyTest";
+import { scoreSpecialty, PATTERN_META, type SpecialtyAnswers, type SpecialtyResult as SpecResult } from "@/data/specialtyTest";
 import { scoreAssessment, type Answers, type AssessmentResult } from "@/lib/scoring";
 import { scoreAptitude, type AptitudeAnswers, type AptitudeResult as AptResult } from "@/data/aptitudeQuestions";
 import { QUESTIONS } from "@/data/questions";
@@ -30,6 +30,7 @@ export function StudentApp() {
   const [aptAnswers, setAptAnswers] = useState<AptitudeAnswers>({});
   const [aptResult, setAptResult] = useState<AptResult | null>(null);
   const [specResult, setSpecResult] = useState<SpecResult | null>(null);
+  const [specAns, setSpecAns] = useState<SpecialtyAnswers | undefined>();
   const today = new Date().toISOString().slice(0, 10);
 
   const openMissions = missions.filter((m) => ["open", "screening"].includes(m.status));
@@ -69,12 +70,12 @@ export function StudentApp() {
 
   if (view === "specialty-test")
     return <div className="min-h-screen bg-background soft-grid p-4 md:p-8">
-      <SpecialtyTest onFinish={(a) => { setSpecResult(scoreSpecialty(a)); setView("specialty-result"); window.scrollTo({ top: 0 }); }} onExit={() => setView("home")} />
+      <SpecialtyTest onFinish={(a) => { setSpecAns(a); setSpecResult(scoreSpecialty(a)); setView("specialty-result"); window.scrollTo({ top: 0 }); }} onExit={() => setView("home")} />
     </div>;
 
   if (view === "specialty-result" && specResult)
     return <div className="min-h-screen bg-background p-4 md:p-8">
-      <SpecialtyResult result={specResult} onRetry={() => { setSpecResult(null); setView("specialty-test"); }} onHome={() => setView("home")} />
+      <SpecialtyResult result={specResult} answers={specAns} onRetry={() => { setSpecResult(null); setView("specialty-test"); }} onHome={() => setView("home")} />
     </div>;
 
   if (view === "aptitude-result" && aptResult)

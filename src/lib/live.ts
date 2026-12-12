@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
-import { classifyTrust, type Candidate, type Attempt, type Mission, type Teacher, type SchoolClass, type IndReq, type OperatingMode, type AxisScores, type PlatformSchool, type Appeal, type AppealTrack, type AppealStatus } from "@/data/mock";
+import { classifyTrust, type Candidate, type Attempt, type Mission, type Teacher, type SchoolClass, type IndReq, type OperatingMode, type AxisScores, type PlatformSchool, type Appeal, type AppealTrack, type AppealStatus, type SpecialtyRecord } from "@/data/mock";
+import { scoreSpecialty, isSpecialtyExam } from "@/data/specialtyTest";
 
 // اشتراك المدرسة بالشكل الذي تستهلكه شاشة الحصص
 export interface LiveSubscription {
@@ -80,6 +81,14 @@ function mapSubscription(row: any): LiveSubscription | null {
 const scopeLabel = (t: string) =>
   t === "school" ? "كامل المدرسة" : t === "grade" ? "صف دراسي" : t === "class" ? "فصل محدّد" : "المرحلة الثانوية";
 
+// تصنيف صف التقييم حسب نوع الاختبار
+function assessmentKind(a: any): "leadership" | "specialty" | "other" {
+  const t: string | undefined = a.exam_type ?? a.exam_key ?? a.result?.examType ?? undefined;
+  if (a.answers?.specialty || a.result?.kind === "specialty" || isSpecialtyExam(t)) return "specialty";
+  if (!t || t === "leadership") return "leadership";
+  return "other";
+}
+
 // جلب بيانات مدرسة كاملة من قاعدة البيانات وتحويلها لأشكال الواجهة
 export async function fetchSchoolSeed(schoolId: string): Promise<Seed> {
   const [schoolRes, studentsRes, assessRes, teachersRes, classesRes, missionsRes, appsRes, indRes, subRes, prefsRes] =
@@ -107,9 +116,20 @@ export async function fetchSchoolSeed(schoolId: string): Promise<Seed> {
 
   // أحدث تقييم لكل طالب
   // كل المحاولات لكل طالب (assessRes مُرتّب تنازليًا حسب completed_at)
+  // كل نوع اختبار منفصل: محاولات القيادة وحدها تدخل في الملف القيادي والمواءمة،
+  // ونتائج اختبار التخصص تُجمع على حدة بتقريرها الخاص، وبقية الاختبارات لا تختلط بأيٍّ منهما
   const attemptsByStudent: Record<string, any[]> = {};
+  const specialtyByStudent: Record<string, SpecialtyRecord[]> = {};
   (assessRes.data || []).forEach((a: any) => {
-    (attemptsByStudent[a.student_id] ||= []).push(a);
+    const kind = assessmentKind(a);
+    if (kind === "specialty") {
+      const ans = a.answers?.specialty ?? null;
+      let result = a.result?.specialty ?? null;
+      if (!result && ans) { try { result = scoreSpecialty(ans); } catch { result = null; } }
+      (specialtyByStudent[a.student_id] ||= []).push({ id: a.id, date: (a.completed_at || "").slice(0, 10), answers: ans, result });
+    } else if (kind === "leadership") {
+      (attemptsByStudent[a.student_id] ||= []).push(a);
+    }
   });
 
   const students: Candidate[] = (studentsRes.data || []).map((s: any) => {
@@ -136,13 +156,14 @@ export async function fetchSchoolSeed(schoolId: string): Promise<Seed> {
       wishRank: null,
       contradiction: best?.contradiction ?? 0, socialDesirability: best?.social_desirability ?? 0,
       trust: best?.trust ?? classifyTrust(0, 0),
-      interviewDone: false, assessed: !!s.assessed, hasAccount: !!s.user_id,
+      interviewDone: false, assessed: raw.length > 0 || (!!s.assessed && !specialtyByStudent[s.id] && !assessRes.data?.some((x: any) => x.student_id === s.id)), hasAccount: !!s.user_id,
       attempts, assessedAt: best ? (best.completed_at || "").slice(0, 10) : undefined,
       nationalId: s.national_id || "", email: s.email || "", phone: s.phone || "",
       supervisorNotes: s.supervisor_notes || "",
       rolePrefs: prefsByStudent[s.id] || [],
       experience: s.experience ?? 0,
       answers: (best?.answers && typeof best.answers === "object") ? best.answers : undefined,
+      specialty: specialtyByStudent[s.id] || [],
     };
   });
 
