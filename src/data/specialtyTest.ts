@@ -367,12 +367,19 @@ export function scoreSpecialty(a: SpecialtyAnswers): SpecialtyResult {
 
   const gpaV = GPA_BANDS.find((g) => g.key === a.gpa)?.v;
 
+  // الدرجة النسبية: نصفها مطلق ونصفها مقارنةً بأعلى نمط/ميل لدى الطالب نفسه،
+  // حتى يظهر الأنسب له بوضوح مهما كان أسلوبه في الإجابة (متحفّظ أو مبالغ)
+  const maxP = Math.max(1, ...PATTERNS.map((p) => patternScores[p]));
+  const maxR = Math.max(1, ...RIASECS.map((t) => riasecScores[t]));
+  const relP = (p: Pattern) => patternScores[p] * 0.5 + (patternScores[p] / maxP) * 50;
+  const relR = (t: Riasec) => riasecScores[t] * 0.5 + (riasecScores[t] / maxR) * 50;
+
   const fitOf = (m: Major): MajorFit => {
     // مواءمة النمط: أفضل نمط مرتبط بالتخصص، مع وزن أعلى للنمط الأول في قائمته
-    const pf = Math.max(...m.patterns.map((p, i) => patternScores[p] * (i === 0 ? 1 : 0.9)));
+    const pf = Math.max(...m.patterns.map((p, i) => relP(p) * (i === 0 ? 1 : 0.9)));
     // مواءمة الميول: متوسط موزون لرموز هولاند الخاصة بالتخصص
     const w = [1, 0.7, 0.5];
-    const iw = m.riasec.reduce((s, t, i) => s + riasecScores[t] * w[i], 0);
+    const iw = m.riasec.reduce((s, t, i) => s + relR(t) * w[i], 0);
     const ifit = iw / m.riasec.reduce((s, _t, i) => s + w[i], 0);
     const desiredIdx = a.desires.indexOf(m.key);
     const desired = desiredIdx >= 0 ? desiredIdx + 1 : 0;
