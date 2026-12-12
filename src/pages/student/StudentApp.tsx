@@ -4,6 +4,9 @@ import { Assessment } from "./Assessment";
 import { Report } from "./Report";
 import { AptitudeTest } from "./AptitudeTest";
 import { AptitudeResult } from "./AptitudeResult";
+import { SpecialtyTest } from "./SpecialtyTest";
+import { SpecialtyResult } from "./SpecialtyResult";
+import { scoreSpecialty, PATTERN_META, type SpecialtyResult as SpecResult } from "@/data/specialtyTest";
 import { scoreAssessment, type Answers, type AssessmentResult } from "@/lib/scoring";
 import { scoreAptitude, type AptitudeAnswers, type AptitudeResult as AptResult } from "@/data/aptitudeQuestions";
 import { QUESTIONS } from "@/data/questions";
@@ -13,10 +16,10 @@ import { useSlis } from "@/store";
 import { cn } from "@/lib/utils";
 import {
   Gauge, Play, ClipboardCheck, Target, Sparkles, Clock, Award,
-  CheckCircle2, Hourglass, Trophy, BookOpen, Calculator,
+  CheckCircle2, Hourglass, Trophy, BookOpen, Calculator, Compass,
 } from "lucide-react";
 
-type View = "home" | "test" | "report" | "aptitude-test" | "aptitude-result";
+type View = "home" | "test" | "report" | "aptitude-test" | "aptitude-result" | "specialty-test" | "specialty-result";
 
 export function StudentApp() {
   const { mode, missions, me, meAssessed, applyToMission, completeAssessment, requestRetake, studentMissionsFor, isMeIn, isMeAssigned, toast, schoolInfo } = useSlis();
@@ -26,6 +29,7 @@ export function StudentApp() {
   const [showReport, setShowReport] = useState(false);
   const [aptAnswers, setAptAnswers] = useState<AptitudeAnswers>({});
   const [aptResult, setAptResult] = useState<AptResult | null>(null);
+  const [specResult, setSpecResult] = useState<SpecResult | null>(null);
   const today = new Date().toISOString().slice(0, 10);
 
   const openMissions = missions.filter((m) => ["open", "screening"].includes(m.status));
@@ -61,6 +65,16 @@ export function StudentApp() {
         onFinish={(a) => { const r = scoreAptitude(a); setAptAnswers(a); setAptResult(r); setView("aptitude-result"); }}
         onExit={() => setView("home")}
       />
+    </div>;
+
+  if (view === "specialty-test")
+    return <div className="min-h-screen bg-background soft-grid p-4 md:p-8">
+      <SpecialtyTest onFinish={(a) => { setSpecResult(scoreSpecialty(a)); setView("specialty-result"); window.scrollTo({ top: 0 }); }} onExit={() => setView("home")} />
+    </div>;
+
+  if (view === "specialty-result" && specResult)
+    return <div className="min-h-screen bg-background p-4 md:p-8">
+      <SpecialtyResult result={specResult} onRetry={() => { setSpecResult(null); setView("specialty-test"); }} onHome={() => setView("home")} />
     </div>;
 
   if (view === "aptitude-result" && aptResult)
@@ -271,6 +285,31 @@ export function StudentApp() {
             <button onClick={() => setView("aptitude-test")}
               className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-6 h-12 font-bold text-brand shadow-sm hover:bg-white/90">
               <Play className="h-5 w-5" /> ابدأ اختبار القدرات
+            </button>
+          )}
+        </div>
+
+        {/* اختبار التخصص — هوية مستقلة عن مقياس القيادة */}
+        <div className="overflow-hidden rounded-2xl bg-gradient-to-l from-violet-700 to-indigo-600 p-6 text-white">
+          <div className="flex items-center gap-2 text-sm text-white/80"><Compass className="h-4 w-4" /> اكتشف تخصصك الجامعي</div>
+          <h2 className="mt-2 font-display text-2xl font-extrabold">اختبار التخصص</h2>
+          <p className="mt-1 max-w-lg text-sm text-white/85">
+            أنماط التفكير، والميول المهنية، ورغباتك، وفرصك المتاحة، في تقرير واحد يرشّح لك التخصصات الأنسب بالترتيب.
+          </p>
+          {specResult ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 h-12 font-bold text-white">
+                <CheckCircle2 className="h-5 w-5" /> {PATTERN_META[specResult.dominant[0]].short} · <En>{specResult.hollandCode}</En> · {specResult.top[0]?.major.name}
+              </span>
+              <button onClick={() => setView("specialty-result")}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 h-12 font-bold text-violet-700 shadow-sm hover:bg-white/90">عرض النتيجة</button>
+              <button onClick={() => { setSpecResult(null); setView("specialty-test"); }}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/20 px-5 h-12 font-semibold text-white hover:bg-white/30">إعادة الاختبار</button>
+            </div>
+          ) : (
+            <button onClick={() => setView("specialty-test")}
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-6 h-12 font-bold text-violet-700 shadow-sm hover:bg-white/90">
+              <Play className="h-5 w-5" /> ابدأ اختبار التخصص
             </button>
           )}
         </div>

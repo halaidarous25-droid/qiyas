@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Assessment } from "./student/Assessment";
+import { SpecialtyTest } from "./student/SpecialtyTest";
+import { SpecialtyResult } from "./student/SpecialtyResult";
+import { scoreSpecialty, isSpecialtyExam, type SpecialtyAnswers, type SpecialtyResult as SpecResult } from "@/data/specialtyTest";
 import { scoreAssessment, leadershipStyle, type Answers, type AssessmentResult } from "@/lib/scoring";
 import { publicGetSchool, publicSubmitAssessment, publicCheckEligibility, publicRequestRetake } from "@/lib/api";
 import { AXES, classifyTrust } from "@/data/mock";
@@ -109,6 +112,26 @@ export function PublicAssessment({ code }: { code: string }) {
     setBusy(true);
     try {
       await publicSubmitAssessment({ code, name: name.trim(), grade, className, nationalId: nationalId.trim(), phone: phone.trim(), email: email.trim(), examType: selectedExam, rolePrefs: [], result: r, answers: {} });
+      setStep("done");
+    } catch (e: any) { setErr(e.message || "تعذّر الإرسال"); setStep("done"); }
+    finally { setBusy(false); }
+  };
+
+  // إنهاء اختبار التخصص — نتيجة مستقلة تمامًا عن محاور القيادة
+  const [specResult, setSpecResult] = useState<SpecResult | null>(null);
+  const finishSpecialty = async (a: SpecialtyAnswers) => {
+    const sr = scoreSpecialty(a);
+    setSpecResult(sr);
+    const r: any = {
+      kind: "specialty", specialty: sr,
+      axes: { org: 0, lead: 0, comm: 0, firm: 0, init: 0 },
+      competency: 0, behavior: 0, contradiction: 0, socialDesirability: 0,
+      integrity: 0, emotional: 0, trust: classifyTrust(0, 0), experience: 0,
+    };
+    setResult(r);
+    setBusy(true);
+    try {
+      await publicSubmitAssessment({ code, name: name.trim(), grade, className, nationalId: nationalId.trim(), phone: phone.trim(), email: email.trim(), examType: selectedExam, rolePrefs: [], result: r, answers: { specialty: a } });
       setStep("done");
     } catch (e: any) { setErr(e.message || "تعذّر الإرسال"); setStep("done"); }
     finally { setBusy(false); }
@@ -262,6 +285,12 @@ export function PublicAssessment({ code }: { code: string }) {
     const backTo = selectedExam === "leadership" && roles.length > 0 ? "roles" : "exam";
     if (selectedExam !== "leadership") {
       const examObj = examTypes.find((e) => e.key === selectedExam);
+      if (isSpecialtyExam(selectedExam, examObj?.name)) return (
+        <div className="min-h-screen bg-background soft-grid p-4 md:p-8">
+          <SpecialtyTest onFinish={finishSpecialty} onExit={() => setStep(backTo)} />
+          {busy && <div className="fixed inset-0 grid place-items-center bg-black/30"><Loader2 className="h-8 w-8 animate-spin text-white" /></div>}
+        </div>
+      );
       return (
         <div className="min-h-screen bg-background soft-grid p-4 md:p-8">
           <GenericExam title={examObj?.name || "اختبار"} questions={examObj?.questions || []} onFinish={finishGeneric} onExit={() => setStep(backTo)} />
@@ -276,6 +305,19 @@ export function PublicAssessment({ code }: { code: string }) {
       </div>
     );
   }
+
+  if (step === "done" && specResult) return (
+    <div className="min-h-screen bg-background p-4 md:p-8">
+      <div className="mx-auto mb-5 max-w-3xl text-center">
+        <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
+        <h1 className="mt-2 font-display text-2xl font-extrabold">شكرًا لك، {name}! 🎉</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {err ? "أُكمل الاختبار لكن تعذّر إرسال النتيجة — أبلغ معلمك." : "أُرسلت نتيجة اختبار التخصص إلى مدرستك بنجاح."}
+        </p>
+      </div>
+      <SpecialtyResult result={specResult} studentName={name} />
+    </div>
+  );
 
   if (step === "done") return (
     <Center>
